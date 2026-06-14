@@ -1,0 +1,30 @@
+{
+  "name": "healthy-life-tracker-admin",
+  "version": "1.0.0",
+  "description": "Admin dashboard for Healthy Life Tracker",
+  "scripts": {
+    "dev":   "next dev -p 3002",
+    "build": "next build",
+    "start": "next start -p 3002"
+  },
+  "dependencies": {
+    "next":            "14.2.3",
+    "react":           "^18",
+    "react-dom":       "^18",
+    "axios":           "^1.6.8",
+    "recharts":        "^2.12.2",
+    "date-fns":        "^3.6.0",
+    "js-cookie":       "^3.0.5",
+    "lucide-react":    "^0.378.0"
+  },
+  "devDependencies": {
+    "@types/node":       "^20",
+    "@types/react":      "^18",
+    "@types/react-dom":  "^18",
+    "@types/js-cookie":  "^3.0.6",
+    "autoprefixer":      "^10.0.1",
+    "postcss":           "^8",
+    "tailwindcss":       "^3.4.1",
+    "typescript":        "^5"
+  }
+}
