@@ -1,7 +1,7 @@
 import axios from 'axios';
 import Cookies from 'js-cookie';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://healthy-life-tracker-production-6bb5.up.railway.app/api';
 
 export const api = axios.create({
   baseURL: BASE_URL,

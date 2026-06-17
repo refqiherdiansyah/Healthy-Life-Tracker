@@ -9,81 +9,76 @@ class AuthProvider extends ChangeNotifier {
   String? _error;
 
   UserModel? get user    => _user;
-  bool        get loading => _loading;
-  String?     get error  => _error;
-  bool        get isLoggedIn => _user != null;
+  bool       get loading => _loading;
+  String?    get error   => _error;
+  bool       get loggedIn => _user != null;
 
-  // ── Init ────────────────────────────────────────────────
   Future<void> tryAutoLogin() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('jwt_token');
-    if (token == null) return;
+    final p = await SharedPreferences.getInstance();
+    final t = p.getString('jwt_token');
+    if (t == null) return;
     try {
       final data = await ApiService.get('/auth/me');
-      _user = UserModel.fromJson(data);
-      notifyListeners();
+      if (data != null) _user = UserModel.fromJson(data);
     } catch (_) {
-      await prefs.remove('jwt_token');
+      await p.remove('jwt_token');
     }
-  }
-
-  // ── Register ─────────────────────────────────────────────
-  Future<bool> register({
-    required String fullName,
-    required String email,
-    required String password,
-    String? phone,
-  }) async {
-    _loading = true; _error = null; notifyListeners();
-    try {
-      final data = await ApiService.post('/auth/register', {
-        'full_name': fullName,
-        'email':     email,
-        'password':  password,
-        if (phone != null) 'phone': phone,
-      }, auth: false);
-      await _persistToken(data['token']);
-      _user = UserModel.fromJson(data['user']);
-      return true;
-    } catch (e) {
-      _error = e is ApiException ? e.message : e.toString();
-      return false;
-    } finally {
-      _loading = false; notifyListeners();
-    }
-  }
-
-  // ── Login ─────────────────────────────────────────────────
-  Future<bool> login({required String email, required String password}) async {
-    _loading = true; _error = null; notifyListeners();
-    try {
-      final data = await ApiService.post('/auth/login', {
-        'email':    email,
-        'password': password,
-      }, auth: false);
-      await _persistToken(data['token']);
-      _user = UserModel.fromJson(data['user']);
-      return true;
-    } catch (e) {
-      _error = e is ApiException ? e.message : e.toString();
-      return false;
-    } finally {
-      _loading = false; notifyListeners();
-    }
-  }
-
-  // ── Logout ────────────────────────────────────────────────
-  Future<void> logout() async {
-    try { await ApiService.post('/auth/logout', {}); } catch (_) {}
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('jwt_token');
-    _user = null;
     notifyListeners();
   }
 
-  Future<void> _persistToken(String token) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('jwt_token', token);
+  Future<bool> register({
+    required String fullName, required String email, required String password,
+  }) async {
+    _loading = true; _error = null; notifyListeners();
+    try {
+      final data = await ApiService.post('/auth/register',
+          {'full_name': fullName, 'email': email, 'password': password}, auth: false);
+      if (data == null) throw Exception('Registration failed. Check your connection.');
+      await _persist(data['token']);
+      _user = UserModel.fromJson(data['user']);
+      return true;
+    } catch (e) {
+      _error = e.toString().replaceAll('Exception:', '').trim();
+      return false;
+    } finally {
+      _loading = false; notifyListeners();
+    }
+  }
+
+  Future<bool> login({required String email, required String password}) async {
+    _loading = true; _error = null; notifyListeners();
+    try {
+      final data = await ApiService.post('/auth/login',
+          {'email': email, 'password': password}, auth: false);
+      if (data == null) throw Exception('Login failed. Check email/password.');
+      await _persist(data['token']);
+      _user = UserModel.fromJson(data['user']);
+      return true;
+    } catch (e) {
+      _error = e.toString().replaceAll('Exception:', '').trim();
+      return false;
+    } finally {
+      _loading = false; notifyListeners();
+    }
+  }
+
+  // Offline/demo login when no backend
+  void loginOffline(String name, String email) {
+    _user = UserModel(
+      id: 'local_${DateTime.now().millisecondsSinceEpoch}',
+      fullName: name, email: email, isAdmin: false, createdAt: DateTime.now());
+    notifyListeners();
+  }
+
+  Future<void> logout() async {
+    final p = await SharedPreferences.getInstance();
+    await p.remove('jwt_token');
+    _user = null; notifyListeners();
+  }
+
+  Future<void> _persist(String token) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('jwt_token', token);
   }
 
   void clearError() { _error = null; notifyListeners(); }

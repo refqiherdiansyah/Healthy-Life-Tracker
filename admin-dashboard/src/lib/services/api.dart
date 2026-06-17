@@ -1,0 +1,1 @@
+const String baseUrl = "https://healthy-life-tracker-production-6bb5.up.railway.app/api";

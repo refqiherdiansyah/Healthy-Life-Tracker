@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,106 +19,120 @@ import 'screens/profile/profile_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const HealthyLifeTrackerApp());
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+  ));
+  runApp(const App());
 }
 
-class HealthyLifeTrackerApp extends StatelessWidget {
-  const HealthyLifeTrackerApp({super.key});
-
+class App extends StatelessWidget {
+  const App({super.key});
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => HabitProvider()),
-        // Theme mode stored in SharedPreferences
-        ChangeNotifierProvider(create: (_) => ThemeModeNotifier()),
+        ChangeNotifierProvider(create: (_) => ThemeNotifier()),
       ],
-      child: Consumer2<AuthProvider, ThemeModeNotifier>(
-        builder: (ctx, auth, themeNotifier, _) => MaterialApp(
+      child: Consumer2<AuthProvider, ThemeNotifier>(
+        builder: (_, auth, theme, __) => MaterialApp(
           title: 'Healthy Life Tracker',
           debugShowCheckedModeBanner: false,
-          themeMode: themeNotifier.mode,
+          themeMode: theme.mode,
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
-          routes: {
-            '/':             (_) => const AuthGate(),
-            '/welcome':      (_) => const WelcomeScreen(),
-            '/login':        (_) => const LoginScreen(),
-            '/signup':       (_) => const SignupScreen(),
-            '/home':         (_) => const HomeScreen(),
-            '/activity':     (_) => const TodayActivityScreen(),
-            '/stats':        (_) => const StatsScreen(),
-            '/challenges':   (_) => const ChallengesScreen(),
-            '/habits':       (_) => const AllHabitsScreen(),
-            '/notifications':(_) => const NotificationsScreen(),
-            '/profile':      (_) => const ProfileScreen(),
-          },
           initialRoute: '/',
+          routes: {
+            '/':              (_) => const Splash(),
+            '/welcome':       (_) => const WelcomeScreen(),
+            '/login':         (_) => const LoginScreen(),
+            '/signup':        (_) => const SignupScreen(),
+            '/home':          (_) => const HomeScreen(),
+            '/activity':      (_) => const TodayActivityScreen(),
+            '/stats':         (_) => const StatsScreen(),
+            '/challenges':    (_) => const ChallengesScreen(),
+            '/habits':        (_) => const AllHabitsScreen(),
+            '/notifications': (_) => const NotificationsScreen(),
+            '/profile':       (_) => const ProfileScreen(),
+          },
         ),
       ),
     );
   }
 }
 
-/// Decides whether to show WelcomeScreen or HomeScreen based on auth state.
-class AuthGate extends StatefulWidget {
-  const AuthGate({super.key});
+class Splash extends StatefulWidget {
+  const Splash({super.key});
   @override
-  State<AuthGate> createState() => _AuthGateState();
+  State<Splash> createState() => _SplashState();
 }
 
-class _AuthGateState extends State<AuthGate> {
-  bool _checked = false;
-
+class _SplashState extends State<Splash> {
   @override
   void initState() {
     super.initState();
-    _autoLogin();
+    _init();
   }
 
-  Future<void> _autoLogin() async {
-    final auth = context.read<AuthProvider>();
+  Future<void> _init() async {
+    final habits = context.read<HabitProvider>();
+    final auth   = context.read<AuthProvider>();
+    await habits.init();
+    await habits.fetchChallenges();
     await auth.tryAutoLogin();
-    if (mounted) setState(() => _checked = true);
+    if (auth.loggedIn) {
+      habits.fetchHabits();
+      habits.fetchNotifs();
+    }
+    if (mounted) {
+      Navigator.pushReplacementNamed(context, auth.loggedIn ? '/home' : '/welcome');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_checked) {
-      return const Scaffold(
-        body: GradientBackground(
-          child: Center(
-            child: CircularProgressIndicator(color: Colors.white),
+    return const Scaffold(
+      body: GradientBackground(
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('💪', style: TextStyle(fontSize: 64)),
+              SizedBox(height: 16),
+              Text('Healthy Life Tracker',
+                  style: TextStyle(
+                      color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+              SizedBox(height: 8),
+              Text('Your journey to a better you',
+                  style: TextStyle(color: Colors.white60, fontSize: 14)),
+              SizedBox(height: 40),
+              CircularProgressIndicator(color: Colors.white),
+            ],
           ),
         ),
-      );
-    }
-    final auth = context.watch<AuthProvider>();
-    return auth.isLoggedIn ? const HomeScreen() : const WelcomeScreen();
+      ),
+    );
   }
 }
 
-/// Notifier for light/dark theme toggle, persisted in SharedPreferences.
-class ThemeModeNotifier extends ChangeNotifier {
+class ThemeNotifier extends ChangeNotifier {
   ThemeMode _mode = ThemeMode.dark;
   ThemeMode get mode => _mode;
 
-  ThemeModeNotifier() {
-    _load();
-  }
+  ThemeNotifier() { _load(); }
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final isDark = prefs.getBool('dark_mode') ?? true;
-    _mode = isDark ? ThemeMode.dark : ThemeMode.light;
+    final p = await SharedPreferences.getInstance();
+    _mode = (p.getBool('dark_mode') ?? true) ? ThemeMode.dark : ThemeMode.light;
     notifyListeners();
   }
 
   Future<void> toggle() async {
     _mode = _mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('dark_mode', _mode == ThemeMode.dark);
+    (await SharedPreferences.getInstance())
+        .setBool('dark_mode', _mode == ThemeMode.dark);
     notifyListeners();
   }
 }

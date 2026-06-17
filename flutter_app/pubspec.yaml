@@ -13,33 +13,20 @@ dependencies:
   # State management
   provider: ^6.1.1
 
-  # Network
+  # Network (gracefully degrades to offline mode if no backend)
   http: ^1.1.0
 
-  # Persistence
+  # Local persistence — this is the PRIMARY data store, app works 100% offline
   shared_preferences: ^2.2.2
 
-  # Charts
-  fl_chart: ^0.66.2
+  # File system access for CSV export
+  path_provider: ^2.1.1
 
-  # Calendar
-  table_calendar: ^3.0.9
+  # Charts (weekly bar chart in Stats screen)
+  fl_chart: ^0.66.2
 
   # Date/time formatting
   intl: ^0.19.0
-
-  # Image caching
-  cached_network_image: ^3.3.1
-
-  # CSV export
-  csv: ^6.0.0
-
-  # File handling
-  path_provider: ^2.1.1
-
-  # Icons
-  flutter_svg: ^2.0.9
-  font_awesome_flutter: ^10.7.0
 
   cupertino_icons: ^1.0.6
 
@@ -50,4 +37,3 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  # To add fonts or assets, add here.
